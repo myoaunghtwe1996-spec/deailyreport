@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Report Login</title>
+    <link rel="stylesheet" href="styles.css"> 
+</head>
+<body>
+    <div class="login-container">
+        <h1>Daily Report</h1> 
+        <form onsubmit="return checkLogin()">
+            <div class="input-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" value="admin"> 
+            </div>
+            <div class="input-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" value="gkk77799"> 
+            </div>
+            <div class="input-group">
+                <label for="vcode">Verification code:</label>
+                <input type="text" id="vcode" name="vcode" class="vcode-input"> 
+                <span class="captcha" id="captcha-code" onclick="generateCaptcha()"></span> 
+            </div>
+            <button type="submit" class="sign-in-button">Sign in</button>
+        </form>
+    </div>
+
+    <script>
+        let currentCaptcha = ''; 
+        const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+        let users = JSON.parse(localStorage.getItem('adminUsers')) || { 'admin': 'gkk77799' };
+
+        function generateCaptcha() {
+            let captchaWithSpaces = '';
+            currentCaptcha = ''; 
+            
+            for (let i = 0; i < 4; i++) {
+                const randomIndex = Math.floor(Math.random() * characters.length);
+                const char = characters.charAt(randomIndex);
+                captchaWithSpaces += char + ' '; 
+                currentCaptcha += char;
+            }
+            document.getElementById('captcha-code').innerText = captchaWithSpaces.trim(); 
+        }
+
+        function checkLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const enteredCaptcha = document.getElementById('vcode').value.toUpperCase();
+            
+            const isValidUser = users[username] === password;
+
+            if (isValidUser) {
+                if (enteredCaptcha === currentCaptcha) {
+                    alert('Login Successful! Redirecting to Dashboard.');
+                    window.location.href = 'dashboard.html'; 
+                    return false; 
+                } else {
+                    alert('Invalid verification code!');
+                    generateCaptcha();
+                    return false;
+                }
+            } else {
+                alert('Invalid Username or Password!');
+                generateCaptcha();
+                return false;
+            }
+        }
+        
+        window.onload = generateCaptcha;
+    </script>
+</body>
+</html>

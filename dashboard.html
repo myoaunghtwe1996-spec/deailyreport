@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Report Dashboard (Grey Minimalist)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script> <style>
+        /*
+        ** NEW: Minimalist Grey Dark Mode Dashboard Style (Flat & Simple, Squared Boxes)
+        */
+        /* Color Palette: #2f3640 (Deep Grey BG), #353b48 (Darker Box), #535c68 (Input/Border), #70a1ff (Blue Accent), #ecf0f1 (Light Text) */
+
+        /* Base Styles and Colors (Default: Dark Theme) */
+        body {
+            margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #2f3640; color: #ecf0f1; display: flex; height: 100vh;
+            overflow: hidden; 
+        }
+
+        /* --- Global Reset for Minimalist Style --- */
+        * {
+            box-shadow: none !important; /* Remove all shadows/glows */
+            text-shadow: none !important; /* Remove all text shadows */
+            border-radius: 0px; /* Force Squared Corners */
+        }
+        
+        /* ---------------------------------- */
+        /* Sidebar (Left Menu) */
+        /* ---------------------------------- */
+        .sidebar { width: 250px; background-color: #353b48; padding: 20px 0; display: flex; flex-direction: column; box-shadow: none; z-index: 10; border-right: 1px solid #535c68; }
+        .sidebar h2 { color: #ecf0f1; text-align: center; margin-bottom: 30px; font-size: 1.8em; border-bottom: 2px solid #70a1ff; padding-bottom: 15px; letter-spacing: 1px; }
+        .sidebar-menu a { display: block; padding: 15px 25px; text-decoration: none; color: #ecf0f1; font-size: 1em; transition: background-color 0.2s; border-left: 5px solid transparent; }
+        .sidebar-menu a:hover:not(.logout a) { background-color: #4b525f; color: #70a1ff; border-left: 5px solid #70a1ff; }
+        .sidebar-menu a.active { background-color: #4b525f; color: #ecf0f1; border-left: 5px solid #70a1ff; font-weight: 600; }
+        .sidebar-menu .logout { margin-top: auto; padding-top: 20px; border-top: 1px solid #535c68; }
+        .sidebar-menu .logout a { background-color: #c0392b; color: white; border-left: 5px solid #a83227; font-weight: bold; text-align: center; border-radius: 0; }
+        .sidebar-menu .logout a:hover { background-color: #a83227; }
+
+        /* ---------------------------------- */
+        /* Main Content Area */
+        /* ---------------------------------- */
+        .main-content { flex-grow: 1; padding: 30px; overflow-y: auto; z-index: 1; }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid #535c68; margin-bottom: 30px; }
+        .header-bar h1 { font-size: 2em; color: #70a1ff; margin: 0; letter-spacing: 1px; }
+        
+        /* Content Box - Simple, Solid Color, Squared */
+        .content-area {
+            background: #353b48; 
+            border-radius: 0px;
+            border: 1px solid #535c68; 
+            padding: 30px;
+            min-height: 400px;
+            text-align: left;
+        }
+        
+        /* ---------------------------------- */
+        /* Action Buttons Style (Add/Search/Report) */
+        /* ---------------------------------- */
+        .action-buttons { display: flex; gap: 15px; margin-bottom: 30px; justify-content: flex-start; }
+        .action-buttons button {
+            padding: 10px 20px; border: none; border-radius: 0px; cursor: pointer;
+            font-size: 1em; font-weight: bold; transition: background-color 0.2s; text-transform: uppercase;
+        }
+        .action-buttons .btn-add { background-color: #2ecc71; color: white; } /* Green */
+        .action-buttons .btn-add:hover { background-color: #27ae60; }
+        .action-buttons .btn-search { background-color: #f39c12; color: white; } /* Orange */
+        .action-buttons .btn-search:hover { background-color: #e67e22; }
+        .action-buttons .btn-report { background-color: #70a1ff; color: white; } /* Blue Accent */
+        .action-buttons .btn-report:hover { background-color: #4f7fff; }
+        
+        /* Active Button Highlight - Simple Border */
+        .action-buttons button.active { border: 3px solid #70a1ff; }
+
+        /* ---------------------------------- */
+        /* Form & Table Styles */
+        /* ---------------------------------- */
+        .form-section h3, .table-section h3 {
+            color: #70a1ff; border-bottom: 2px solid #535c68; padding-bottom: 10px; margin-bottom: 20px;
+        }
+        .data-form, .search-form {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+            padding: 20px; border: 1px solid #535c68; border-radius: 0px;
+            background: #353b48;
+        }
+        .data-form .form-group:nth-child(5) { grid-column: span 2; } 
+        .data-form .form-group:nth-child(8) { grid-column: span 2; } 
+        
+        .form-group label { display: block; color: #ccc; margin-bottom: 5px; font-size: 0.9em; }
+        .data-form input, .data-form select, .search-form input, .search-form select {
+            width: 100%; padding: 10px; 
+            border: 1px solid #535c68; 
+            border-radius: 0px;
+            background: #4b525f; 
+            color: #ecf0f1; 
+            box-sizing: border-box; 
+            font-size: 1em;
+            transition: border-color 0.2s;
+        }
+        .data-form input:focus, .data-form select:focus, .search-form input:focus, .search-form select:focus {
+             border-color: #70a1ff;
+        }
+        .form-actions { grid-column: 1 / -1; text-align: right; }
+        
+        /* Table Styles - Visible, Squared Borders */
+        .history-table, .report-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px; 
+        }
+        .history-table th, .history-table td, .report-table th, .report-table td {
+            /* *** Visible Border Change *** */
+            border: 1px solid #7f8c8d; /* Solid Light Grey Border - VERY VISIBLE */
+            padding: 12px; 
+            text-align: center;
+        }
+        .history-table th, .report-table th {
+            background-color: #535c68; /* Grey Header */
+            color: #ecf0f1; 
+            text-transform: uppercase; 
+            font-size: 0.9em;
+        }
+        .history-table tr:nth-child(even) { background-color: #3b424d; } /* Darker Row */
+        .history-table td { color: #ccc; }
+        .history-table tr:hover { background-color: #4b525f; }
+        
+        /* Action Buttons in Table */
+        .action-cell button { margin-left: 5px; padding: 5px 10px; border: none; border-radius: 0px; cursor: pointer; font-size: 0.9em; transition: background-color 0.2s; }
+        .delete-btn { background-color: #e74c3c; color: white; }
+        .delete-btn:hover { background-color: #c0392b; }
+        .edit-btn { background-color: #70a1ff; color: white; } /* Blue Accent */
+        .edit-btn:hover { background-color: #4f7fff; }
+
+        /* Report Table Specific */
+        .report-table th { background-color: #70a1ff; color: white; }
+        .report-table tfoot td { font-size: 1.1em; font-weight: bold; background-color: #2f3640; color: #2ecc71; }
+        
+        /* Change Password / Add User Forms */
+        .auth-form {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 30px;
+            background: #353b48;
+            border-radius: 0px;
+            border: 1px solid #535c68;
+        }
+        .auth-form .form-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .auth-form label {
+            width: 150px;
+            margin-right: 15px;
+        }
+
+        /* Export Button Styling */
+        .export-button {
+            padding: 10px 20px;
+            background-color: #535c68; /* Mid-Grey for export */
+            color: white;
+            border: none;
+            border-radius: 0px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+        .export-button:hover {
+            background-color: #4b525f;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Daily Report</h2>
+        <nav class="sidebar-menu">
+            <a href="#" class="active" data-action="exchange" data-name="GKK777 Daily Exchange">GKK777 Daily Exchange</a> 
+            <a href="#" data-action="exchange" data-name="GKK99 Daily Exchange">GKK99 Daily Exchange</a>
+            <a href="#" data-action="change_password" data-name="Change password">Change password</a>
+            <a href="#" data-action="add_user" data-name="Add user">Add user</a>
+            
+            <div class="logout">
+                <a href="index.html">Log out</a>
+            </div>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="header-bar">
+            <h1 id="main-header">Dashboard Overview</h1>
+            <div class="header-right">
+                <span id="datetime"></span>
+            </div>
+        </div>
+        
+        <div class="content-area" id="main-content-area">
+            <h3>Welcome to the Main Dashboard!</h3>
+            <p style="text-align: center;">Please select an option from the sidebar to view or manage data.</p>
+        </div>
+    </div>
+
+    <div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center;">
+        <div class="content-area" style="width:600px; max-height: 90vh; overflow-y: auto;">
+            <h3>Edit Transaction</h3>
+            <form class="data-form" id="edit-form" onsubmit="event.preventDefault(); saveEdit();">
+                <input type="hidden" id="edit-id">
+                <div class="form-group"><label>Shift:</label><select id="edit-shift" required><option value="Dayshift">Dayshift</option><option value="Night Shift">Night Shift</option></select></div>
+                <div class="form-group"><label>Date:</label><input type="date" id="edit-date" required></div>
+                <div class="form-group"><label>Bank Type:</label><select id="edit-bankType" required></select></div>
+                <div class="form-group"><label>Account No:</label><input type="text" id="edit-accountNo" required></div>
+                <div class="form-group" style="grid-column: span 2;"><label>Receiver Name:</label><input type="text" id="edit-receiverName" required></div>
+                <div class="form-group"><label>Amount:</label><input type="number" id="edit-amount" required></div>
+                <div class="form-group"><label>Responsible:</label><input type="text" id="edit-responsibleName" required></div>
+                <div class="form-group" style="grid-column: span 2;"><label>Remark:</label><input type="text" id="edit-remark"></div>
+                <div class="form-actions" style="grid-column: 1 / -1; display: flex; justify-content: space-between;">
+                    <button type="button" onclick="closeModal()" class="btn-search" style="background-color: #7f8c8d; border-radius: 0px;">Cancel</button>
+                    <button type="submit" class="btn-add" style="border-radius: 0px;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // --- Globals ---
+        const contentArea = document.getElementById('main-content-area');
+        let currentExchange = 'GKK777 Daily Exchange';
+        let viewMode = 'add'; 
+        
+        let transactionData = {
+            'GKK777 Daily Exchange': [],
+            'GKK99 Daily Exchange': []
+        };
+        
+        let adminUsers = JSON.parse(localStorage.getItem('adminUsers')) || { 'admin': 'gkk77799' };
+
+        const BANK_TYPES = [
+            'CB MMQR', 'KPAY MMQR', 'AYA MMQR', 'KBZ Special', 'KBZ Saving', 
+            'CB Special', 'CB Saving', 'AYA Special', 'AYA Saving', 
+            'Wave Pay', 'KBZ Pay', 'OK$', 'Mytel Pay'
+        ];
+
+        // --- Utility Functions ---
+        
+        function updateDateTime() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true };
+            const formattedDate = now.toLocaleString('en-US', options);
+            document.getElementById('datetime').innerText = formattedDate.replace('AM', 'AM MMT').replace('PM', 'PM MMT');
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('transactionData');
+            if (savedData) {
+                transactionData = JSON.parse(savedData);
+            }
+        }
+        
+        function getBankOptionsHtml(selectedBank = '') {
+            return BANK_TYPES.map(bank => `<option value="${bank}" ${bank === selectedBank ? 'selected' : ''}>${bank}</option>`).join('');
+        }
+
+        // --- Core Application Logic ---
+        
+        function saveTransaction(exchangeName, transaction) {
+            const now = new Date();
+            transaction.id = now.getTime();
+            transaction.accountingDate = new Date(transaction.date).toISOString().substring(0, 10);
+            transaction.transferTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            
+            transactionData[exchangeName].unshift(transaction); 
+            localStorage.setItem('transactionData', JSON.stringify(transactionData));
+            alert('Transaction Added Successfully!');
+            
+            renderContent(exchangeName);
+        }
+
+        function deleteTransaction(exchangeName, id) {
+            if (!confirm("Are you sure you want to delete this transaction?")) return;
+            
+            transactionData[exchangeName] = transactionData[exchangeName].filter(t => t.id !== id);
+            localStorage.setItem('transactionData', JSON.stringify(transactionData));
+            
+            if (viewMode === 'add' || viewMode === 'search') {
+                renderTable(transactionData[exchangeName]);
+            } else if (viewMode === 'report') {
+                handleReportSubmit(true); // Re-run report with current settings
+            }
+        }
+
+        // --- Edit Logic ---
+        function openEditModal(id) {
+            const transaction = transactionData[currentExchange].find(t => t.id === id);
+            if (!transaction) return;
+
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-shift').value = transaction.shift;
+            document.getElementById('edit-date').value = transaction.date;
+            document.getElementById('edit-bankType').innerHTML = getBankOptionsHtml(transaction.bankType);
+            document.getElementById('edit-accountNo').value = transaction.accountNo;
+            document.getElementById('edit-receiverName').value = transaction.receiverName;
+            document.getElementById('edit-amount').value = transaction.amount;
+            document.getElementById('edit-responsibleName').value = transaction.responsibleName;
+            document.getElementById('edit-remark').value = transaction.remark;
+
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        function saveEdit() {
+            const id = parseInt(document.getElementById('edit-id').value);
+            const index = transactionData[currentExchange].findIndex(t => t.id === id);
+
+            if (index === -1) {
+                alert('Error: Transaction not found.');
+                closeModal();
+                return;
+            }
+
+            const editedTransaction = {
+                ...transactionData[currentExchange][index], 
+                shift: document.getElementById('edit-shift').value,
+                date: document.getElementById('edit-date').value,
+                accountingDate: new Date(document.getElementById('edit-date').value).toISOString().substring(0, 10),
+                bankType: document.getElementById('edit-bankType').value,
+                accountNo: document.getElementById('edit-accountNo').value,
+                receiverName: document.getElementById('edit-receiverName').value,
+                amount: parseFloat(document.getElementById('edit-amount').value),
+                responsibleName: document.getElementById('edit-responsibleName').value,
+                remark: document.getElementById('edit-remark').value || '-'
+            };
+            
+            if (isNaN(editedTransaction.amount)) {
+                alert('Please enter a valid amount.');
+                return;
+            }
+
+            transactionData[currentExchange][index] = editedTransaction;
+            localStorage.setItem('transactionData', JSON.stringify(transactionData));
+            alert('Transaction Updated Successfully!');
+            closeModal();
+            
+            if (viewMode === 'add' || viewMode === 'search') {
+                renderTable(transactionData[currentExchange]);
+            } else if (viewMode === 'report') {
+                handleReportSubmit(true);
+            }
+        }
+        
+        // --- Export Function ---
+        function exportToExcel(data) {
+            const ws = XLSX.utils.json_to_sheet(data.map(t => ({
+                'ID': t.id % 1000,
+                'Shift': t.shift,
+                'Date': t.accountingDate,
+                'Time': t.transferTime,
+                'Bank Type': t.bankType,
+                'Account No': t.accountNo,
+                'Receiver Name': t.receiverName,
+                'Amount': t.amount,
+                'Responsible': t.responsibleName,
+                'Remark': t.remark
+            })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Transactions");
+            XLSX.writeFile(wb, `${currentExchange}_Transactions_${new Date().toISOString().substring(0, 10)}.xlsx`);
+        }
+
+        // --- Content Builders ---
+        
+        function getAddFormHtml() {
+            const today = new Date().toISOString().substring(0, 10);
+            return `
+                <div class="form-section" id="add-transaction-form">
+                    <h3><i class="fas fa-plus-circle"></i> Add Transaction</h3>
+                    <form class="data-form" onsubmit="event.preventDefault(); handleAddSubmit();">
+                        <div class="form-group">
+                            <label for="shift">Shift:</label>
+                            <select id="shift" required>
+                                <option value="Dayshift">Dayshift</option>
+                                <option value="Night Shift">Night Shift</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="date">Date:</label>
+                            <input type="date" id="date" value="${today}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="bankType">Bank Type:</label>
+                            <select id="bankType" required>
+                                ${getBankOptionsHtml()}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="accountNo">Account Number:</label>
+                            <input type="text" id="accountNo" required>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="receiverName">Receiver Name:</label>
+                            <input type="text" id="receiverName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="amount">Amount:</label>
+                            <input type="number" id="amount" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="responsibleName">Responsible Name:</label>
+                            <input type="text" id="responsibleName" required>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="remark">Remark:</label>
+                            <input type="text" id="remark">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-add"><i class="fas fa-save"></i> Save Entry</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function getSearchFormHtml() {
+            const today = new Date().toISOString().substring(0, 10);
+            return `
+                <div class="form-section" id="search-transaction-form">
+                    <h3><i class="fas fa-search"></i> Search/History</h3>
+                    <form class="search-form" onsubmit="event.preventDefault(); handleSearchSubmit();">
+                        <div class="form-group">
+                            <label for="searchShift">Shift:</label>
+                            <select id="searchShift">
+                                <option value="">All Shifts</option>
+                                <option value="Dayshift">Dayshift</option>
+                                <option value="Night Shift">Night Shift</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="startDate">From Date:</label>
+                            <input type="date" id="startDate" value="${today}">
+                        </div>
+                        <div class="form-group">
+                            <label for="endDate">To Date:</label>
+                            <input type="date" id="endDate" value="${today}">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-search"><i class="fas fa-filter"></i> Search</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function getReportFormHtml() {
+            const today = new Date().toISOString().substring(0, 10);
+            return `
+                <div class="form-section" id="report-form">
+                    <h3><i class="fas fa-chart-bar"></i> Daily Bank Report</h3>
+                    <form class="search-form" onsubmit="event.preventDefault(); handleReportSubmit();">
+                        <div class="form-group">
+                            <label for="reportDate">Report Date:</label>
+                            <input type="date" id="reportDate" value="${today}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reportShift">Shift:</label>
+                            <select id="reportShift">
+                                <option value="">All Shifts</option>
+                                <option value="Dayshift">Dayshift</option>
+                                <option value="Night Shift">Night Shift</option>
+                            </select>
+                        </div>
+                        <div class="form-actions" style="grid-column: 3 / -1;">
+                            <button type="submit" class="btn-report"><i class="fas fa-file-alt"></i> Generate Report</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+        
+        function getChangePasswordForm() {
+            return `
+                <div class="form-section auth-form">
+                    <h3><i class="fas fa-lock"></i> Change Password</h3>
+                    <form onsubmit="event.preventDefault(); handleChangePasswordSubmit();">
+                        <div class="form-group">
+                            <label for="oldPassword">Old Password:</label>
+                            <input type="password" id="oldPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newPassword">New Password:</label>
+                            <input type="password" id="newPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirm Password:</label>
+                            <input type="password" id="confirmPassword" required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-add" style="background-color: #70a1ff;"><i class="fas fa-key"></i> Update Password</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+        
+        function getAddUserForm() {
+            return `
+                <div class="form-section auth-form">
+                    <h3><i class="fas fa-user-plus"></i> Add New Admin User</h3>
+                    <form onsubmit="event.preventDefault(); handleAddUserSubmit();">
+                        <div class="form-group">
+                            <label for="newUsername">New Username:</label>
+                            <input type="text" id="newUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newUserPassword">Password:</label>
+                            <input type="password" id="newUserPassword" required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-add"><i class="fas fa-user-check"></i> Create User</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        // --- Renderers ---
+
+        function renderTable(data, showExport = false) {
+            const tableHtml = `
+                <div class="table-section">
+                    <h3>Transaction History (${data.length} Records)</h3>
+                    ${showExport ? `<button class="export-button" onclick="exportToExcel(${JSON.stringify(data).replace(/"/g, '&quot;')})"><i class="fas fa-file-excel"></i> Export to Excel</button>` : ''}
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Shift</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Bank Type</th>
+                                <th>Account No</th>
+                                <th>Receiver Name</th>
+                                <th>Amount</th>
+                                <th>Responsible</th>
+                                <th>Remark</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            ${data.map(t => `
+                                <tr>
+                                    <td>${t.id % 1000}</td>
+                                    <td>${t.shift}</td>
+                                    <td>${t.accountingDate}</td>
+                                    <td>${t.transferTime}</td>
+                                    <td>${t.bankType}</td>
+                                    <td>${t.accountNo}</td>
+                                    <td>${t.receiverName}</td>
+                                    <td>${t.amount.toLocaleString()}</td>
+                                    <td>${t.responsibleName}</td>
+                                    <td>${t.remark}</td>
+                                    <td class="action-cell">
+                                        <button class="edit-btn" onclick="openEditModal(${t.id})"><i class="fas fa-edit"></i> Edit</button>
+                                        <button class="delete-btn" onclick="deleteTransaction('${currentExchange}', ${t.id})"><i class="fas fa-trash-alt"></i> Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            const tableContainer = contentArea.querySelector('.table-section');
+            if (tableContainer) {
+                tableContainer.innerHTML = tableHtml;
+            } else {
+                contentArea.insertAdjacentHTML('beforeend', `<div class="table-section">${tableHtml}</div>`);
+            }
+        }
+        
+        function renderReport(data, reportDate, reportShift) {
+            
+            const filteredData = data.filter(t => 
+                t.accountingDate === reportDate && 
+                (reportShift === '' || t.shift === reportShift)
+            );
+            
+            const summary = filteredData.reduce((acc, t) => {
+                const bank = t.bankType;
+                const amount = t.amount;
+                acc[bank] = (acc[bank] || 0) + amount;
+                return acc;
+            }, {});
+
+            const totalAmount = Object.values(summary).reduce((total, amount) => total + amount, 0);
+            
+            const summaryHtml = Object.entries(summary).map(([bank, amount]) => `
+                <tr>
+                    <td>${bank}</td>
+                    <td>${amount.toLocaleString()}</td>
+                </tr>
+            `).join('');
+
+            const reportHtml = `
+                <div class="table-section">
+                    <h3>Bank Summary for ${reportDate} (${reportShift === '' ? 'All Shifts' : reportShift}) - (${filteredData.length} Transactions)</h3>
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Bank Type</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${summaryHtml.length > 0 ? summaryHtml : '<tr><td colspan="2" style="color: #e74c3c;">No transactions found for the selected criteria.</td></tr>'}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>GRAND TOTAL</td>
+                                <td>${totalAmount.toLocaleString()}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            `;
+            
+            const tableContainer = contentArea.querySelector('.table-section');
+            if (tableContainer) {
+                tableContainer.innerHTML = reportHtml;
+            } else {
+                contentArea.insertAdjacentHTML('beforeend', `<div class="table-section">${reportHtml}</div>`);
+            }
+        }
+
+        function renderContent(name, action = 'exchange') {
+            document.getElementById('main-header').innerText = name;
+            
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            const activeLink = document.querySelector(`.sidebar-menu a[data-name="${name}"]`);
+            if (activeLink) activeLink.classList.add('active');
+            
+            contentArea.innerHTML = ''; 
+
+            if (action === 'exchange') {
+                currentExchange = name;
+                
+                const buttonsHtml = `
+                    <div class="action-buttons">
+                        <button class="btn-add ${viewMode === 'add' ? 'active' : ''}" onclick="setViewMode('add')"><i class="fas fa-plus"></i> Add Transaction</button>
+                        <button class="btn-search ${viewMode === 'search' ? 'active' : ''}" onclick="setViewMode('search')"><i class="fas fa-history"></i> Search/History</button>
+                        <button class="btn-report ${viewMode === 'report' ? 'active' : ''}" onclick="setViewMode('report')"><i class="fas fa-chart-line"></i> Report</button>
+                    </div>
+                    <hr style="border-color: #535c68; margin-bottom: 30px;">
+                `;
+                contentArea.innerHTML += buttonsHtml;
+
+                if (viewMode === 'add') {
+                    contentArea.innerHTML += getAddFormHtml();
+                    renderTable(transactionData[currentExchange], false); // No export for Add view
+
+                } else if (viewMode === 'search') {
+                    contentArea.innerHTML += getSearchFormHtml();
+                    handleSearchSubmit(); 
+
+                } else if (viewMode === 'report') {
+                    contentArea.innerHTML += getReportFormHtml();
+                    handleReportSubmit(true); 
+                }
+
+            } else if (action === 'change_password') {
+                contentArea.innerHTML = getChangePasswordForm();
+                
+            } else if (action === 'add_user') {
+                contentArea.innerHTML = getAddUserForm();
+            }
+        }
+        
+        function setViewMode(mode) {
+            viewMode = mode;
+            renderContent(currentExchange, 'exchange');
+        }
+
+        // --- Form Handlers ---
+        
+        function handleAddSubmit() {
+            const form = document.querySelector('.data-form');
+            const transaction = {
+                shift: form.querySelector('#shift').value,
+                date: form.querySelector('#date').value,
+                bankType: form.querySelector('#bankType').value,
+                accountNo: form.querySelector('#accountNo').value,
+                receiverName: form.querySelector('#receiverName').value,
+                amount: parseFloat(form.querySelector('#amount').value),
+                responsibleName: form.querySelector('#responsibleName').value,
+                remark: form.querySelector('#remark').value || '-'
+            };
+            
+            if (isNaN(transaction.amount)) {
+                alert('Please enter a valid amount.');
+                return;
+            }
+
+            saveTransaction(currentExchange, transaction);
+            form.reset(); 
+        }
+
+        let lastFilteredData = []; // To store data for export button
+
+        function handleSearchSubmit() {
+            const form = document.querySelector('.search-form');
+            if (!form) return;
+            
+            const shift = form.querySelector('#searchShift').value;
+            const startDateStr = form.querySelector('#startDate').value;
+            const endDateStr = form.querySelector('#endDate').value;
+            
+            let filteredData = transactionData[currentExchange];
+
+            if (shift) {
+                filteredData = filteredData.filter(t => t.shift === shift);
+            }
+
+            if (startDateStr && endDateStr) {
+                filteredData = filteredData.filter(t => {
+                    const transactionDate = new Date(t.accountingDate);
+                    const start = new Date(startDateStr);
+                    const end = new Date(endDateStr);
+                    end.setDate(end.getDate() + 1); 
+                    return transactionDate >= start && transactionDate < end;
+                });
+            }
+            
+            lastFilteredData = filteredData; // Save for Excel Export
+            renderTable(filteredData, true); // Show export button
+        }
+        
+        function handleReportSubmit(isInitial = false) {
+            const form = document.querySelector('#report-form form');
+            if (!form) {
+                 // Initial load case for GKK777: show today's report
+                const today = new Date().toISOString().substring(0, 10);
+                renderReport(transactionData[currentExchange], today, '');
+                return;
+            }
+            
+            const reportDateStr = form.querySelector('#reportDate').value;
+            const reportShift = form.querySelector('#reportShift').value;
+            
+            const dataForReport = transactionData[currentExchange];
+            
+            renderReport(dataForReport, reportDateStr, reportShift);
+        }
+
+        function handleChangePasswordSubmit() {
+            const oldPass = document.getElementById('oldPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confPass = document.getElementById('confirmPassword').value;
+            
+            const currentUsername = 'admin'; 
+
+            if (adminUsers[currentUsername] !== oldPass) {
+                alert('Error: Old Password does not match.');
+                return;
+            }
+
+            if (newPass.length < 6) {
+                alert('Error: New password must be at least 6 characters long.');
+                return;
+            }
+
+            if (newPass !== confPass) {
+                alert('Error: New Password and Confirm Password do not match.');
+                return;
+            }
+
+            adminUsers[currentUsername] = newPass;
+            localStorage.setItem('adminUsers', JSON.stringify(adminUsers));
+            alert('Password changed successfully! Please login with your new password next time.');
+            document.querySelector('.auth-form form').reset();
+        }
+
+        function handleAddUserSubmit() {
+            const newUsername = document.getElementById('newUsername').value.trim();
+            const newUserPassword = document.getElementById('newUserPassword').value;
+
+            if (adminUsers[newUsername]) {
+                alert('Error: Username already exists.');
+                return;
+            }
+            
+            if (newUsername.length < 3) {
+                alert('Error: Username must be at least 3 characters long.');
+                return;
+            }
+
+            if (newUserPassword.length < 6) {
+                alert('Error: Password must be at least 6 characters long.');
+                return;
+            }
+
+            adminUsers[newUsername] = newUserPassword;
+            localStorage.setItem('adminUsers', JSON.stringify(adminUsers));
+            alert(`New Admin User '${newUsername}' created successfully!`);
+            document.querySelector('.auth-form form').reset();
+        }
+
+        // --- Initialization ---
+        
+        window.onload = function() {
+            loadData();
+            updateDateTime(); 
+            setInterval(updateDateTime, 1000); 
+            
+            const menuLinks = document.querySelectorAll('.sidebar-menu a');
+            
+            menuLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const dataName = link.getAttribute('data-name');
+                    const action = link.getAttribute('data-action');
+                    
+                    if (action === 'exchange') {
+                        viewMode = 'add'; 
+                    }
+                    renderContent(dataName, action);
+                });
+            });
+            
+            // Initial load for GKK777
+            renderContent("GKK777 Daily Exchange", 'exchange');
+        };
+    </script>
+</body>
+</html>
